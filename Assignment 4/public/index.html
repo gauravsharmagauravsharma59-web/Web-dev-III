@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Secure Connect & Communication Platform</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="/socket.io/socket.io.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-container">
+      <div class="logo">
+        <span class="shield-icon">🛡️</span>
+        <div>
+          <h1>Secure Connect & Communication Platform</h1>
+          <p class="subtitle">Unit 4 Lab: JWT, bcrypt, RBAC, EventEmitter, Socket.IO & MongoDB</p>
+        </div>
+      </div>
+      <div class="auth-status" id="authStatusBanner">
+        <span class="status-indicator offline"></span>
+        <span id="authStatusText">Not Authenticated</span>
+        <button id="logoutBtn" class="btn btn-secondary btn-sm" style="display: none;">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-container">
+    <!-- Top Grid: Auth & Profile -->
+    <div class="grid-2-col">
+      <!-- Card 1: Auth Controls -->
+      <section class="card" id="authSection">
+        <div class="tab-header">
+          <button class="tab-btn active" id="loginTabBtn">Login</button>
+          <button class="tab-btn" id="registerTabBtn">Register</button>
+        </div>
+
+        <!-- Login Form -->
+        <form id="loginForm" class="auth-form">
+          <h3>Sign In</h3>
+          <div class="form-group">
+            <label for="loginIdentifier">Email or Username</label>
+            <input type="text" id="loginIdentifier" placeholder="alice@example.com or alice" required>
+          </div>
+          <div class="form-group">
+            <label for="loginPassword">Password</label>
+            <input type="password" id="loginPassword" placeholder="••••••••" required>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Log In with JWT</button>
+          <p class="helper-text">Quick Fill: <a href="#" id="quickUserLogin">Standard User</a> | <a href="#" id="quickAdminLogin">Admin User</a></p>
+        </form>
+
+        <!-- Register Form -->
+        <form id="registerForm" class="auth-form hidden">
+          <h3>Create Account</h3>
+          <div class="form-group">
+            <label for="regUsername">Username</label>
+            <input type="text" id="regUsername" placeholder="e.g. charlie_dev" required>
+          </div>
+          <div class="form-group">
+            <label for="regEmail">Email Address</label>
+            <input type="email" id="regEmail" placeholder="charlie@example.com" required>
+          </div>
+          <div class="form-group">
+            <label for="regPassword">Password (min 6 characters)</label>
+            <input type="password" id="regPassword" placeholder="••••••••" required>
+          </div>
+          <div class="form-group">
+            <label for="regRole">Role</label>
+            <select id="regRole">
+              <option value="user">Regular User ('user')</option>
+              <option value="admin">Administrator ('admin')</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Sign Up & Hash Password</button>
+        </form>
+      </section>
+
+      <!-- Card 2: Session & Active Token Info -->
+      <section class="card">
+        <h2>Session & JWT Credentials</h2>
+        <div id="jwtInfoBox" class="token-box">
+          <div class="token-header">
+            <span>Current Bearer Token:</span>
+            <button id="copyTokenBtn" class="btn btn-xs">Copy</button>
+          </div>
+          <pre id="tokenDisplay">No active token. Please log in or register.</pre>
+        </div>
+
+        <div class="user-meta" id="userMetaBox">
+          <p><strong>Username:</strong> <span id="metaUsername">—</span></p>
+          <p><strong>Email:</strong> <span id="metaEmail">—</span></p>
+          <p><strong>Assigned Role:</strong> <span id="metaRole" class="badge badge-gray">—</span></p>
+          <p><strong>User ID:</strong> <span id="metaId">—</span></p>
+        </div>
+
+        <div class="test-actions">
+          <h4>🧪 Security & RBAC Quick Tests</h4>
+          <div class="btn-group">
+            <button id="testNoTokenBtn" class="btn btn-danger btn-sm">Blocked Without Token (Fig 2)</button>
+            <button id="testAdminRouteBtn" class="btn btn-warning btn-sm">Test Admin RBAC (/api/admin/users)</button>
+          </div>
+          <pre id="testResultBox" class="console-box">// Test response output will appear here...</pre>
+        </div>
+      </section>
+    </div>
+
+    <!-- Middle Grid: Notes CRUD & Real-Time Chat -->
+    <div class="grid-2-col">
+      <!-- Card 3: Secure Notes API -->
+      <section class="card">
+        <div class="card-header-flex">
+          <h2>📝 Secure Notes (CRUD)</h2>
+          <button id="refreshNotesBtn" class="btn btn-secondary btn-xs">↻ Refresh</button>
+        </div>
+        <p class="section-desc">Notes are private and isolated per user via JWT authentication.</p>
+
+        <!-- Create Note Form -->
+        <form id="createNoteForm" class="create-note-form">
+          <div class="form-group">
+            <input type="text" id="noteTitle" placeholder="Note Title (e.g., Cryptography Lab Key)" required>
+          </div>
+          <div class="form-group">
+            <textarea id="noteContent" rows="3" placeholder="Note details and encrypted thoughts..." required></textarea>
+          </div>
+          <div class="form-row">
+            <input type="text" id="noteTags" placeholder="Tags comma-separated (e.g. security, lab4)">
+            <label class="checkbox-label">
+              <input type="checkbox" id="notePinned"> Pinned 📌
+            </label>
+            <button type="submit" class="btn btn-primary btn-sm">Add Note</button>
+          </div>
+        </form>
+
+        <div class="notes-list-container" id="notesList">
+          <p class="placeholder-text">Log in to view and manage your secure notes.</p>
+        </div>
+      </section>
+
+      <!-- Card 4: Real-Time Chat Functionality (Socket.IO) -->
+      <section class="card">
+        <div class="card-header-flex">
+          <h2>💬 Real-Time Chat (Socket.IO)</h2>
+          <div class="socket-status">
+            <span class="socket-indicator" id="socketIndicator"></span>
+            <span id="socketStatusText">Disconnected</span>
+          </div>
+        </div>
+        <p class="section-desc">Handshake verified via JWT token. Real-time messages logged on server console (Fig 3).</p>
+
+        <!-- Room Selector -->
+        <div class="room-selector">
+          <span>Active Room:</span>
+          <select id="chatRoomSelect">
+            <option value="general"># general</option>
+            <option value="security"># security</option>
+            <option value="announcements"># announcements</option>
+          </select>
+        </div>
+
+        <!-- Chat Window -->
+        <div class="chat-window" id="chatMessages">
+          <div class="chat-system-msg">Authenticate to join real-time communication channel.</div>
+        </div>
+
+        <!-- Typing Indicator -->
+        <div class="typing-indicator" id="typingIndicator"></div>
+
+        <!-- Chat Input Form -->
+        <form id="chatForm" class="chat-input-form">
+          <input type="text" id="chatInput" placeholder="Type a message to broadcast..." disabled autocomplete="off">
+          <button type="submit" id="chatSendBtn" class="btn btn-primary" disabled>Send</button>
+        </form>
+      </section>
+    </div>
+
+    <!-- Bottom: Live Event Log -->
+    <section class="card full-width">
+      <div class="card-header-flex">
+        <h2>⚡ Live Event Log & Audit Stream (Node.js EventEmitter)</h2>
+        <button id="clearLogsBtn" class="btn btn-secondary btn-xs">Clear</button>
+      </div>
+      <div id="eventStreamBox" class="event-stream-box">
+        <div class="stream-line system">[System Ready] EventEmitter initialized with audit logging and real-time socket bridges.</div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <p>Web Dev III — Lab 4: Secure Connect and Communication Platform &bull; Node.js, Express, JWT, bcrypt, Socket.IO, MongoDB</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
