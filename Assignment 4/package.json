@@ -1,0 +1,40 @@
+{
+  "name": "lab-assignment-4-secure-connect",
+  "version": "1.0.0",
+  "description": "Secure Connect and Communication Platform REST API & Real-Time Socket.IO for Web Dev III Lab Assignment 4",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js",
+    "seed": "node scripts/seed.js",
+    "test": "node scripts/test-all.js",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down"
+  },
+  "keywords": [
+    "express",
+    "jwt",
+    "bcrypt",
+    "socket.io",
+    "mongodb",
+    "mongoose",
+    "eventemitter",
+    "rbac",
+    "authentication",
+    "authorization"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "bcrypt": "^5.1.1",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.8.4",
+    "socket.io": "^4.8.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.9",
+    "socket.io-client": "^4.8.1"
+  }
+}
